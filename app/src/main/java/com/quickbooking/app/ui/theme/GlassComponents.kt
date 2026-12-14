@@ -231,8 +231,14 @@ fun GlassBanner(
     modifier: Modifier = Modifier,
     title: String? = null
 ) {
-    val fill = remember(tone) { tone.copy(alpha = 0.12f) }
-    val border = remember(tone) { BorderStroke(1.dp, tone.copy(alpha = 0.38f)) }
+    // Frosted tinted surface for every layout (banner alphas are not pinned
+    // by SuperLiquidGlassHudTest/UiThemeAndTabsTest); text colours unchanged.
+    val fill = remember(tone) {
+        Brush.verticalGradient(
+            colors = listOf(tone.copy(alpha = 0.18f), tone.copy(alpha = 0.12f))
+        )
+    }
+    val border = remember(tone) { BorderStroke(1.dp, tone.copy(alpha = 0.55f)) }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -271,26 +277,41 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Layout-aware corner: AURORA_GLASS keeps today's CardShape verbatim;
+    // other layouts shift it subtly (BENTO +4dp, COCKPIT -4dp, RAIL +6dp
+    // vs the 24.dp ShapeTokens.card default).
+    val layoutStyle = LocalLayoutStyle.current
+    val cardShape = remember(layoutStyle) {
+        when (layoutStyle) {
+            LayoutStyle.AURORA_GLASS -> CardShape
+            LayoutStyle.BENTO_EXPRESS -> RoundedCornerShape(28.dp)
+            LayoutStyle.COCKPIT_PRO -> RoundedCornerShape(20.dp)
+            LayoutStyle.RAIL_PASS -> RoundedCornerShape(30.dp)
+        }
+    }
     val baseModifier = modifier
-        .clip(CardShape)
+        .clip(cardShape)
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
     // Palette-derived surface/edge: remembered on the palette colours so a
     // day/night switch rebuilds both (night keeps the specular cyan lip over
     // violet; day uses the spec border travelling through cobalt).
+    // COCKPIT_PRO additionally strengthens the edge alphas; AURORA_GLASS
+    // (and the other layouts) keep the original stops verbatim.
     val dark = Glass.currentPalette.dark
     val cardSurfaceBrush = remember(Glass.GlassTop, Glass.GlassBottom, Glass.CanvasElevated) {
         Brush.verticalGradient(
             colors = listOf(Glass.GlassTop, Glass.GlassBottom, Glass.CanvasElevated)
         )
     }
-    val cardEdgeBrush = remember(Glass.Cyan, Glass.Primary, Glass.GlassStroke, dark) {
+    val cockpitEdgeBoost = layoutStyle == LayoutStyle.COCKPIT_PRO
+    val cardEdgeBrush = remember(Glass.Cyan, Glass.Primary, Glass.GlassStroke, dark, cockpitEdgeBoost) {
         if (dark) {
             Brush.linearGradient(
                 colorStops = arrayOf(
-                    0f to Color.White.copy(alpha = 0.35f),
-                    0.12f to Glass.Cyan.copy(alpha = 0.32f),
-                    0.45f to Glass.Primary.copy(alpha = 0.15f),
-                    1f to Color.White.copy(alpha = 0.08f)
+                    0f to Color.White.copy(alpha = if (cockpitEdgeBoost) 0.50f else 0.35f),
+                    0.12f to Glass.Cyan.copy(alpha = if (cockpitEdgeBoost) 0.48f else 0.32f),
+                    0.45f to Glass.Primary.copy(alpha = if (cockpitEdgeBoost) 0.28f else 0.15f),
+                    1f to Color.White.copy(alpha = if (cockpitEdgeBoost) 0.16f else 0.08f)
                 ),
                 start = Offset.Zero,
                 end = Offset(1200f, 1200f)
@@ -298,9 +319,9 @@ fun GlassCard(
         } else {
             Brush.linearGradient(
                 colorStops = arrayOf(
-                    0f to Color.White.copy(alpha = 0.95f),
+                    0f to Color.White.copy(alpha = if (cockpitEdgeBoost) 1f else 0.95f),
                     0.15f to Glass.GlassStroke,
-                    0.6f to Glass.Cyan.copy(alpha = 0.35f),
+                    0.6f to Glass.Cyan.copy(alpha = if (cockpitEdgeBoost) 0.55f else 0.35f),
                     1f to Glass.GlassStroke
                 ),
                 start = Offset.Zero,
@@ -314,8 +335,8 @@ fun GlassCard(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(cardSurfaceBrush, CardShape)
-                .border(cardBorder, CardShape)
+                .background(cardSurfaceBrush, cardShape)
+                .border(cardBorder, cardShape)
                 .drawWithCache {
                     val sheen = Brush.linearGradient(
                         colors = listOf(
@@ -802,7 +823,10 @@ fun GlassTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     pillLabel: Boolean = false
 ) {
-    if (pillLabel) {
+    // Floating pill label is AURORA_GLASS-only; other layouts (and the
+    // pillLabel=false default) use the clean inset top label below.
+    val usePillLabel = pillLabel && LocalLayoutStyle.current == LayoutStyle.AURORA_GLASS
+    if (usePillLabel) {
         Box(modifier = modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = value,
@@ -860,7 +884,10 @@ fun GlassTextFieldValue(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     pillLabel: Boolean = false
 ) {
-    if (pillLabel) {
+    // Floating pill label is AURORA_GLASS-only; other layouts (and the
+    // pillLabel=false default) use the clean inset top label below.
+    val usePillLabel = pillLabel && LocalLayoutStyle.current == LayoutStyle.AURORA_GLASS
+    if (usePillLabel) {
         Box(modifier = modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = value,

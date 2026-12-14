@@ -63,7 +63,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -1140,6 +1146,7 @@ fun MultiSlotGridScreen(
                 // get icon-short labels so every pill fits with zero
                 // clipping; the clock pill always stays full-form.
                 val compactHeader = maxWidth < 400.dp
+            Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1237,6 +1244,18 @@ fun MultiSlotGridScreen(
                     active = gridMode == "auto",
                     onClick = { gridMode = "auto" }
                 )
+                Spacer(modifier = Modifier.width(10.dp))
+                }
+            }
+            // Row 2: identity toggle + network status chips (short items
+            // only, so nothing clips at 365dp width).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 // ID Label vs Slot # — flips only how slot identity is
                 // labelled (bound IRCTC User ID vs T1/T2) across every
                 // surface; no slot data or logic changes.
@@ -1828,11 +1847,32 @@ private fun SlotGridSurfaceCell(
             .background(Glass.Canvas.copy(alpha = 0.10f), shape)
             .border(
                 if (captchaAlert) 2.dp else 1.dp,
-                if (captchaAlert) Glass.Amber.copy(alpha = captchaAlpha)
+                if (!card.bound) Color.Transparent
+                else if (captchaAlert) Glass.Amber.copy(alpha = captchaAlpha)
                 else Glass.TextMuted.copy(alpha = 0.20f),
                 shape
             )
-            // Unbound quadrant: tapping anywhere opens Home binding.
+            // Unbound quadrant: dashed glass frame (drawBehind) replaces the
+            // solid border; tapping anywhere opens Home binding.
+            .then(
+                if (!card.bound) Modifier.drawBehind {
+                    drawRoundRect(
+                        color = Glass.TextMuted.copy(alpha = 0.55f),
+                        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                        size = Size(
+                            (size.width - 2.dp.toPx()).coerceAtLeast(0f),
+                            (size.height - 2.dp.toPx()).coerceAtLeast(0f)
+                        ),
+                        cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
+                        style = Stroke(
+                            width = 1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(
+                                floatArrayOf(12f, 9f), 0f
+                            )
+                        )
+                    )
+                } else Modifier
+            )
             .then(
                 if (!card.bound) Modifier.clickable(onClick = onEmptyClick)
                 else Modifier
@@ -1926,6 +1966,17 @@ private fun SlotGridSurfaceCell(
                         .clickable(onClick = onReload)
                         .padding(horizontal = 4.dp, vertical = 4.dp)
                 )
+                // Segmented zoom stepper: one glass container for zoom-out /
+                // Fit / zoom-in, flanked by reload (left) / Expand + QR (right).
+                Row(
+                    modifier = Modifier
+                        .clip(ShapeTokens.pill)
+                        .background(Glass.Canvas.copy(alpha = 0.45f), ShapeTokens.pill)
+                        .border(1.dp, Glass.TextMuted.copy(alpha = 0.35f), ShapeTokens.pill)
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                 Text(
                     text = "\u2212",
                     color = Glass.TextSecondary,
@@ -1934,10 +1985,8 @@ private fun SlotGridSurfaceCell(
                     maxLines = 1,
                     modifier = Modifier
                         .clip(ShapeTokens.pill)
-                        .background(Glass.Canvas.copy(alpha = 0.45f), ShapeTokens.pill)
-                        .border(1.dp, Glass.TextMuted.copy(alpha = 0.35f), ShapeTokens.pill)
                         .clickable(onClick = onZoomOut)
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .padding(horizontal = 4.dp, vertical = 3.dp)
                 )
                 Text(
                     text = "Fit",
@@ -1947,10 +1996,8 @@ private fun SlotGridSurfaceCell(
                     maxLines = 1,
                     modifier = Modifier
                         .clip(ShapeTokens.pill)
-                        .background(Glass.Canvas.copy(alpha = 0.45f), ShapeTokens.pill)
-                        .border(1.dp, Glass.TextMuted.copy(alpha = 0.35f), ShapeTokens.pill)
                         .clickable(onClick = onZoomFit)
-                        .padding(horizontal = 5.dp, vertical = 4.dp)
+                        .padding(horizontal = 5.dp, vertical = 3.dp)
                 )
                 Text(
                     text = "+",
@@ -1960,11 +2007,10 @@ private fun SlotGridSurfaceCell(
                     maxLines = 1,
                     modifier = Modifier
                         .clip(ShapeTokens.pill)
-                        .background(Glass.Canvas.copy(alpha = 0.45f), ShapeTokens.pill)
-                        .border(1.dp, Glass.TextMuted.copy(alpha = 0.35f), ShapeTokens.pill)
                         .clickable(onClick = onZoomIn)
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .padding(horizontal = 4.dp, vertical = 3.dp)
                 )
+                }
                 Text(
                     text = "Expand",
                     color = Glass.Cyan,

@@ -4,6 +4,7 @@ import android.content.Intent
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -57,20 +59,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quickbooking.app.data.model.BookingOptions
 import com.quickbooking.app.data.model.BookingProfile
 import com.quickbooking.app.data.model.SlotConfig
+import com.quickbooking.app.data.model.SlotStatus
 import com.quickbooking.app.data.model.TatkalPreWarm
 import com.quickbooking.app.data.model.formatCompactJourneyDate
 import com.quickbooking.app.data.model.quotaCode
+import com.quickbooking.app.data.local.SlotStatusBus
+import com.quickbooking.app.data.local.SlotStatusSnapshot
 import com.quickbooking.app.QuickBookingApp
 import com.quickbooking.app.navigation.HeaderClockCluster
 import com.quickbooking.app.ui.slots.SlotRandomizer
@@ -100,6 +110,9 @@ import com.quickbooking.app.ui.theme.GlassPillRow
 import com.quickbooking.app.ui.theme.GlassSectionHeader
 import com.quickbooking.app.ui.theme.GlassTextField
 import com.quickbooking.app.ui.theme.GlassToggleChip
+import com.quickbooking.app.ui.theme.LayoutPrefs
+import com.quickbooking.app.ui.theme.LayoutStyle
+import com.quickbooking.app.ui.theme.LocalLayoutStyle
 import com.quickbooking.app.ui.theme.QbIcons
 import com.quickbooking.app.ui.theme.ShapeTokens
 
@@ -150,6 +163,7 @@ fun HomeScreen(
     var tatkalWaitPrompt by remember { mutableStateOf<Pair<BookingProfile, String>?>(null) }
     var slotPickerFor by remember { mutableStateOf<BookingProfile?>(null) }
     val context = LocalContext.current
+    val layoutStyle = LocalLayoutStyle.current
     val container = (context.applicationContext as QuickBookingApp).container
     val slotConfigsList by container.slotConfigs.configs.collectAsState()
     var showMultiSlotDialog by remember { mutableStateOf(false) }
@@ -247,7 +261,10 @@ fun HomeScreen(
                                     text = "Quick Booking",
                                     color = Glass.TextPrimary,
                                     fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "Tatkal Automation • Live Trains • Auto-Fill",
@@ -259,7 +276,39 @@ fun HomeScreen(
                             }
                         }
                     },
-                    actions = { HeaderClockCluster() }
+                    actions = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Layout switcher: tap cycles
+                            // AURORA -> BENTO -> COCKPIT -> RAIL -> AURORA.
+                            Box(
+                                modifier = Modifier
+                                    .clip(ShapeTokens.pill)
+                                    .background(Glass.CanvasElevated.copy(alpha = 0.85f), ShapeTokens.pill)
+                                    .border(1.dp, Glass.Cyan.copy(alpha = 0.55f), ShapeTokens.pill)
+                                    .semantics {
+                                        contentDescription =
+                                            "Layout ${layoutStyle.label}. Tap to switch layout."
+                                    }
+                                    .clickable {
+                                        LayoutPrefs.save(context, nextLayoutStyle(layoutStyle))
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = layoutShortLabel(layoutStyle),
+                                    color = Glass.Cyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            HeaderClockCluster()
+                        }
+                    }
                 )
             }
         ) { padding ->
@@ -289,20 +338,67 @@ fun HomeScreen(
                     }
                 }
 
-                item(key = "hero") {
-                    NextLaunchPanel(
-                        forms = forms,
-                        slotConfigs = slotConfigsList,
-                        onLaunch = { showMultiSlotDialog = true },
-                        onOpenLibrary = onOpenLibrary
-                    )
-                }
-
-                item(key = "quickTools") {
-                    QuickToolsPanel(
-                        onLaunchMultiSlot = { showMultiSlotDialog = true },
-                        onTatkalCheck = { showTatkalCheck = true }
-                    )
+                when (layoutStyle) {
+                    LayoutStyle.BENTO_EXPRESS -> {
+                        item(key = "bentoTop") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    NextLaunchPanel(
+                                        forms = forms,
+                                        slotConfigs = slotConfigsList,
+                                        onLaunch = { showMultiSlotDialog = true },
+                                        onOpenLibrary = onOpenLibrary,
+                                        compact = true
+                                    )
+                                }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    QuickToolsPanel(
+                                        onLaunchMultiSlot = { showMultiSlotDialog = true },
+                                        onTatkalCheck = { showTatkalCheck = true }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    LayoutStyle.COCKPIT_PRO -> {
+                        item(key = "cockpitTelemetry") {
+                            CockpitTelemetryStrip(slotConfigsList)
+                        }
+                        item(key = "hero") {
+                            NextLaunchPanel(
+                                forms = forms,
+                                slotConfigs = slotConfigsList,
+                                onLaunch = { showMultiSlotDialog = true },
+                                onOpenLibrary = onOpenLibrary
+                            )
+                        }
+                        item(key = "quickTools") {
+                            QuickToolsPanel(
+                                onLaunchMultiSlot = { showMultiSlotDialog = true },
+                                onTatkalCheck = { showTatkalCheck = true }
+                            )
+                        }
+                    }
+                    else -> {
+                        item(key = "hero") {
+                            NextLaunchPanel(
+                                forms = forms,
+                                slotConfigs = slotConfigsList,
+                                onLaunch = { showMultiSlotDialog = true },
+                                onOpenLibrary = onOpenLibrary
+                            )
+                        }
+                        item(key = "quickTools") {
+                            QuickToolsPanel(
+                                onLaunchMultiSlot = { showMultiSlotDialog = true },
+                                onTatkalCheck = { showTatkalCheck = true }
+                            )
+                        }
+                    }
                 }
 
                 item(key = "savedHeader") {
@@ -604,6 +700,115 @@ fun HomeScreen(
     }
 }
 
+/** Next layout in the header chip cycle (AURORA -> BENTO -> COCKPIT -> RAIL). */
+private fun nextLayoutStyle(current: LayoutStyle): LayoutStyle = when (current) {
+    LayoutStyle.AURORA_GLASS -> LayoutStyle.BENTO_EXPRESS
+    LayoutStyle.BENTO_EXPRESS -> LayoutStyle.COCKPIT_PRO
+    LayoutStyle.COCKPIT_PRO -> LayoutStyle.RAIL_PASS
+    LayoutStyle.RAIL_PASS -> LayoutStyle.AURORA_GLASS
+}
+
+/** Short header-chip label for [style] (full copy lives on [LayoutStyle.label]). */
+private fun layoutShortLabel(style: LayoutStyle): String = when (style) {
+    LayoutStyle.AURORA_GLASS -> "Aurora"
+    LayoutStyle.BENTO_EXPRESS -> "Bento"
+    LayoutStyle.COCKPIT_PRO -> "Cockpit"
+    LayoutStyle.RAIL_PASS -> "Rail"
+}
+
+/**
+ * COCKPIT_PRO telemetry strip: one pill per slot (T1-T4) showing
+ * armed/running/idle (plus captcha/paying/booked when live). Home has no
+ * slot-state flow, so snapshots are polled from [SlotStatusBus.readAll]
+ * (IO) every 2s into produceState; stale snapshots reconcile to IDLE.
+ */
+@Composable
+private fun CockpitTelemetryStrip(slotConfigs: List<SlotConfig>) {
+    val context = LocalContext.current
+    val snapshots by produceState<Map<Int, SlotStatusSnapshot>>(
+        initialValue = emptyMap(),
+        context
+    ) {
+        while (true) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    SlotStatusBus.readAll(context.applicationContext)
+                }.getOrDefault(emptyMap())
+            }
+            delay(2000L)
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (slot in 1..4) {
+            val armed = slotConfigs.any { it.slot == slot && it.formId.isNotBlank() }
+            val status = SlotStatusBus.reconciledStatus(
+                snapshots[slot],
+                System.currentTimeMillis()
+            )
+            val stateLabel: String
+            val tone: Color
+            when (status) {
+                SlotStatus.RUNNING -> {
+                    stateLabel = "running"
+                    tone = Glass.Cyan
+                }
+                SlotStatus.CAPTCHA -> {
+                    stateLabel = "captcha"
+                    tone = Glass.Amber
+                }
+                SlotStatus.PAYING -> {
+                    stateLabel = "paying"
+                    tone = Glass.BorderEnd
+                }
+                SlotStatus.BOOKED -> {
+                    stateLabel = "booked"
+                    tone = Glass.Emerald
+                }
+                SlotStatus.IDLE -> {
+                    if (armed) {
+                        stateLabel = "armed"
+                        tone = Glass.Amber
+                    } else {
+                        stateLabel = "idle"
+                        tone = Glass.TextMuted
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(ShapeTokens.pill)
+                    .background(Glass.CanvasElevated.copy(alpha = 0.85f), ShapeTokens.pill)
+                    .border(1.dp, tone.copy(alpha = 0.55f), ShapeTokens.pill)
+                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(tone, RoundedCornerShape(50))
+                )
+                Text(
+                    text = "T$slot • $stateLabel",
+                    color = Glass.TextPrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun BrandMark() {
     GlassAppEmblem(size = 48.dp, corner = 14.dp)
@@ -614,7 +819,8 @@ private fun NextLaunchPanel(
     forms: List<BookingProfile>,
     slotConfigs: List<SlotConfig>,
     onLaunch: () -> Unit,
-    onOpenLibrary: () -> Unit
+    onOpenLibrary: () -> Unit,
+    compact: Boolean = false
 ) {
     // First bound slot config (stable formId binding, never list index).
     val armedCfg = slotConfigs.firstOrNull { it.formId.isNotBlank() }
@@ -676,7 +882,7 @@ private fun NextLaunchPanel(
         Text(
             text = BookingCountdown.format(remainingMs),
             color = Glass.Cyan,
-            fontSize = 28.sp,
+            fontSize = if (compact) 20.sp else 28.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
@@ -693,7 +899,7 @@ private fun NextLaunchPanel(
             text = armedLine,
             color = Glass.TextSecondary,
             fontSize = 12.sp,
-            maxLines = 2,
+            maxLines = if (compact) 1 else 2,
             overflow = TextOverflow.Ellipsis
         )
         GlassPillButton(
@@ -709,6 +915,7 @@ private fun NextLaunchPanel(
             onClick = onLaunch,
             modifier = Modifier.fillMaxWidth()
         )
+        if (!compact) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -721,6 +928,7 @@ private fun NextLaunchPanel(
                     fontWeight = FontWeight.SemiBold
                 )
             }
+        }
         }
     }
 }
@@ -748,9 +956,9 @@ private fun nextGenericWindow(correctedMs: Long): BookingCountdown.Target {
 }
 
 @Composable
-private fun QuickToolsPanel(
-    onLaunchMultiSlot: () -> Unit = {},
-    onTatkalCheck: () -> Unit = {}
+private fun QuickToolsRandomizeButton(
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 10.5.sp
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -758,65 +966,130 @@ private fun QuickToolsPanel(
     val slotStore = remember(context) {
         (context.applicationContext as? QuickBookingApp)?.container?.slotConfigs
     }
+    GlassPillButton(
+        text = if (randomizing) "Randomizing…" else "Randomize",
+        primary = false,
+        enabled = !randomizing && slotStore != null,
+        fontSize = fontSize,
+        horizontalPadding = 6.dp,
+        onClick = {
+            val store = slotStore
+            if (store != null) {
+                scope.launch {
+                    randomizing = true
+                    try {
+                        val summary = SlotRandomizer.randomizeAll(store)
+                        Toast.makeText(
+                            context,
+                            "4 Slots Randomized: 4 new devices + ${summary.proxiesAssigned} proxies assigned",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Randomize failed: ${e.message ?: "error"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } finally {
+                        randomizing = false
+                    }
+                }
+            }
+        },
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun QuickToolsPanel(
+    onLaunchMultiSlot: () -> Unit = {},
+    onTatkalCheck: () -> Unit = {}
+) {
+    val layoutStyle = LocalLayoutStyle.current
     GlassCard(modifier = Modifier.fillMaxWidth()) {
-        GlassSectionHeader(
-            title = "Quick Tools",
-            subtitle = "Launch slots • randomize • Tatkal readiness"
-        )
+        if (layoutStyle == LayoutStyle.BENTO_EXPRESS) {
+            GlassSectionHeader(title = "Quick Tools")
+        } else if (layoutStyle != LayoutStyle.COCKPIT_PRO) {
+            GlassSectionHeader(
+                title = "Quick Tools",
+                subtitle = "Launch slots • randomize • Tatkal readiness"
+            )
+        }
+        if (layoutStyle == LayoutStyle.BENTO_EXPRESS) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassPillButton(
+                        text = "Launch Multi-Slot",
+                        primary = false,
+                        fontSize = 9.5.sp,
+                        horizontalPadding = 4.dp,
+                        onClick = onLaunchMultiSlot,
+                        modifier = Modifier.weight(1f).height(52.dp)
+                    )
+                    QuickToolsRandomizeButton(
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        fontSize = 9.5.sp
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassPillButton(
+                        text = "Tatkal Check",
+                        primary = false,
+                        fontSize = 9.5.sp,
+                        horizontalPadding = 4.dp,
+                        onClick = onTatkalCheck,
+                        modifier = Modifier.weight(1f).height(52.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
+                            .clip(ShapeTokens.pill)
+                            .background(Glass.Canvas.copy(alpha = 0.35f), ShapeTokens.pill)
+                            .border(1.dp, Glass.TextMuted.copy(alpha = 0.35f), ShapeTokens.pill),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "4 Slots",
+                            color = Glass.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GlassPillButton(
                 text = "Launch Multi-Slot",
-                primary = true,
+                primary = false,
                 fontSize = 10.5.sp,
                 horizontalPadding = 6.dp,
                 onClick = onLaunchMultiSlot,
                 modifier = Modifier.weight(1f)
             )
-            GlassPillButton(
-                text = if (randomizing) "Randomizing…" else "Randomize",
-                primary = true,
-                enabled = !randomizing && slotStore != null,
-                fontSize = 10.5.sp,
-                horizontalPadding = 6.dp,
-                onClick = {
-                    val store = slotStore
-                    if (store != null) {
-                        scope.launch {
-                            randomizing = true
-                            try {
-                                val summary = SlotRandomizer.randomizeAll(store)
-                                Toast.makeText(
-                                    context,
-                                    "4 Slots Randomized: 4 new devices + ${summary.proxiesAssigned} proxies assigned",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    "Randomize failed: ${e.message ?: "error"}",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            } finally {
-                                randomizing = false
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
+            QuickToolsRandomizeButton(modifier = Modifier.weight(1f))
             GlassPillButton(
                 text = "Tatkal Check",
-                primary = true,
+                primary = false,
                 fontSize = 10.5.sp,
                 horizontalPadding = 6.dp,
                 onClick = onTatkalCheck,
                 modifier = Modifier.weight(1f)
             )
+        }
         }
 
 
@@ -1156,34 +1429,63 @@ internal fun SavedFormCard(
             }
         }
 
+        val layoutStyle = LocalLayoutStyle.current
+        val isCompactCard = layoutStyle == LayoutStyle.BENTO_EXPRESS ||
+            layoutStyle == LayoutStyle.COCKPIT_PRO
+        RouteBadge(from = from, to = to, train = journey.trainNumber.trim())
+        if (layoutStyle == LayoutStyle.RAIL_PASS) {
+            Canvas(modifier = Modifier.fillMaxWidth().height(1.dp)) {
+                drawLine(
+                    color = Glass.TextMuted.copy(alpha = 0.45f),
+                    start = Offset(0f, size.height / 2f),
+                    end = Offset(size.width, size.height / 2f),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+                )
+            }
+        }
+        val stripQCode = quotaCode(journey.quota)
+        val stripIsTatkal = stripQCode == "TQ" || stripQCode == "PT"
+        val stripMetadata = listOf(
+            compactDate,
+            "${profile.passengers.size + profile.children.size} pax"
+        ).filter { it.isNotBlank() }.joinToString(" • ")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            GlassInfoPill(
+                text = "${journey.travelClass} • $stripQCode",
+                tone = if (stripIsTatkal) Glass.Lightning else Glass.PrimaryVariant,
+                icon = if (stripIsTatkal) QbIcons.Lightning else null
+            )
+            Text(
+                text = stripMetadata,
+                color = Glass.TextSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (isCompactCard && boundSlot != null) {
+                GlassInfoPill(
+                    text = "T$boundSlot",
+                    tone = Glass.Cyan
+                )
+            }
+        }
+        if (!isCompactCard) {
         GlassPillRow {
-            RouteBadge(from = from, to = to)
             if (journey.username.isNotBlank()) {
                 GlassInfoPill(
                     text = "👤 ${journey.username.trim()}",
                     tone = Glass.Cyan
                 )
             }
-            if (journey.trainNumber.isNotBlank()) {
-                GlassInfoPill(
-                    text = journey.trainNumber,
-                    tone = Glass.TextPrimary
-                )
-            }
-            val qCode = quotaCode(journey.quota)
-            val isTatkal = qCode == "TQ" || qCode == "PT"
-            GlassInfoPill(
-                text = "${journey.travelClass} • $qCode",
-                tone = if (isTatkal) Glass.Lightning else Glass.PrimaryVariant,
-                icon = if (isTatkal) QbIcons.Lightning else null
-            )
-            if (compactDate.isNotBlank()) {
-                GlassInfoPill(
-                    text = compactDate,
-                    tone = Glass.Cyan,
-                    icon = Icons.Default.DateRange
-                )
-            }
+            // Train, combined Class • Quota and date now live in the
+            // boarding-pass strip above (route row + metadata line).
             if (countdownBadgeText != null) {
                 GlassInfoPill(
                     text = countdownBadgeText,
@@ -1196,11 +1498,7 @@ internal fun SavedFormCard(
                     tone = Glass.Cyan
                 )
             }
-            GlassInfoPill(
-                text = "${profile.passengers.size + profile.children.size} pax",
-                tone = Glass.TextSecondary,
-                icon = Icons.Default.Person
-            )
+            // Passenger count now lives in the strip metadata line.
             if (profile.payment.preferredUpiPackage.isNotBlank()) {
                 GlassInfoPill(
                     text = "UPI direct",
@@ -1215,6 +1513,14 @@ internal fun SavedFormCard(
                 GlassInfoPill(
                     text = walletBadge,
                     tone = Glass.Emerald
+                )
+            }
+        }
+        } else if (isCompactCard && countdownBadgeText != null) {
+            GlassPillRow {
+                GlassInfoPill(
+                    text = countdownBadgeText,
+                    tone = Glass.Lightning
                 )
             }
         }
@@ -1284,7 +1590,7 @@ internal fun SavedFormCard(
 }
 
 @Composable
-private fun RouteBadge(from: String, to: String) {
+private fun RouteBadge(from: String, to: String, train: String = "") {
     // Pill token + palette-keyed brushes (master audit UI D1/D5): the old
     // 10dp rect + frozen remember{} left Day mode with night-tinted fills.
     val shape = ShapeTokens.pill
@@ -1308,10 +1614,29 @@ private fun RouteBadge(from: String, to: String) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "→",
+            text = "──→",
             color = Glass.Cyan,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = train.ifBlank { "—" },
+            color = Glass.Cyan,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "──→",
+            color = Glass.Cyan,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
         )
         Text(
             text = to,

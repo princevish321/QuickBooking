@@ -163,7 +163,7 @@ private fun InstalledUpiAppSelector(
             val pkg = options.firstOrNull { it.first == label }?.second.orEmpty()
             onPreferredPackage(pkg)
         },
-        pillLabel = true
+        pillLabel = false
     )
     if (preferredPackage.isNotBlank()) {
         Text(
@@ -688,7 +688,7 @@ private fun EditorContent(
                             value = formName,
                             onValueChange = remember(viewModel) { viewModel::setName },
                             label = "Form Name",
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                 }
@@ -898,14 +898,14 @@ private fun EditorDialogs(
                         value = newIdUser,
                         onValueChange = onUserChange,
                         label = "IRCTC Username",
-                        pillLabel = true
+                        pillLabel = false
                     )
                     FormGlassTextField(
                         value = newIdPass,
                         onValueChange = onPassChange,
                         label = "Password",
                         visualTransformation = GlassVisuals.Dots,
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
             },
@@ -964,7 +964,7 @@ private fun AccountSection(
                 options = identityUsernames,
                 selected = selectedIdentity,
                 onSelected = onUsername,
-                pillLabel = true
+                pillLabel = false
             )
         }
         Row(
@@ -976,7 +976,7 @@ private fun AccountSection(
                 onValueChange = onUsername,
                 label = "Username",
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -987,7 +987,7 @@ private fun AccountSection(
                     onValueChange = onPassword,
                     label = "Password",
                     visualTransformation = passwordTransformation,
-                    pillLabel = true
+                    pillLabel = false
                 )
                 ShowPasswordPill(checked = !masked, onCheckedChange = onShowPassword)
             }
@@ -1077,7 +1077,7 @@ private fun AutomationSection(
             options = BookingOptions.AUTO_REFRESH_TIMES,
             selected = normalizedRefresh,
             onSelected = onAutoRefresh,
-            pillLabel = true,
+            pillLabel = false,
             labelMapper = triggerLabelMapper
         )
         Text(
@@ -1154,7 +1154,6 @@ private fun RouteAndTrainSection(
     val onBackupTrainName = remember(viewModel, journey.backupTrainNumber) {
         { v: String -> viewModel.setBackupTrain(journey.backupTrainNumber, v) }
     }
-    val bannerShape = ShapeTokens.pill
     val windowBannerText = remember(journey.travelClass, journey.quota) {
         bookingWindowBannerText(journey.travelClass, journey.quota)
     }
@@ -1219,7 +1218,7 @@ private fun RouteAndTrainSection(
                 onValueChange = onDateChange,
                 label = "Date (DD-MM-YYYY)",
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassIconButton(
                 icon = Icons.Default.DateRange,
@@ -1239,7 +1238,7 @@ private fun RouteAndTrainSection(
                 selected = journey.travelClass,
                 onSelected = onClassSelected,
                 modifier = Modifier.weight(0.85f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassDropdown(
                 label = "Quota",
@@ -1247,7 +1246,7 @@ private fun RouteAndTrainSection(
                 selected = journey.quota,
                 onSelected = onQuotaSelected,
                 modifier = Modifier.weight(1.45f),
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -1257,7 +1256,7 @@ private fun RouteAndTrainSection(
             label = "Fare Limit (Per passenger)",
             placeholder = optionalPlaceholder,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            pillLabel = true
+            pillLabel = false
         )
 
         TrainAutocompleteField(
@@ -1275,47 +1274,74 @@ private fun RouteAndTrainSection(
             onValueChange = onBoarding,
             label = "Boarding Stn",
             placeholder = boardingPlaceholder,
-            pillLabel = true
+            pillLabel = false
         )
 
         if (windowBannerText != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(bannerShape)
-                    .background(Glass.Warning, bannerShape)
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
-            ) {
-                Text(
-                    text = windowBannerText,
-                    color = Glass.Canvas,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            GlassBanner(
+                text = windowBannerText,
+                tone = Glass.Warning
+            )
         }
 
         GlassSectionTitle("Backup Train")
-        GlassToggleChip("Auto-switch to backup", journey.fallbackAutoSwitch, onFallbackAutoSwitch)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShapeTokens.pill)
+                .background(
+                    if (journey.fallbackAutoSwitch) Glass.Cyan.copy(alpha = 0.14f)
+                    else Glass.Canvas.copy(alpha = 0.35f),
+                    ShapeTokens.pill
+                )
+                .border(
+                    1.dp,
+                    if (journey.fallbackAutoSwitch) Glass.Cyan.copy(alpha = 0.60f)
+                    else Glass.TextMuted.copy(alpha = 0.35f),
+                    ShapeTokens.pill
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Auto-switch to backup",
+                color = Glass.TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = journey.fallbackAutoSwitch,
+                onCheckedChange = onFallbackAutoSwitch,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = Glass.Primary,
+                    checkedThumbColor = Glass.TextPrimary,
+                    uncheckedTrackColor = Glass.CanvasElevated,
+                    uncheckedThumbColor = Glass.TextMuted
+                )
+            )
+        }
         FormGlassTextField(
             value = journey.backupTrainNumber,
             onValueChange = onBackupTrainNumber,
             label = "Backup train number",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            pillLabel = true
+            pillLabel = false
         )
         FormGlassTextField(
             value = journey.backupTrainName,
             onValueChange = onBackupTrainName,
             label = "Backup train name (optional)",
-            pillLabel = true
+            pillLabel = false
         )
         FormGlassTextField(
             value = journey.backupClasses,
             onValueChange = onBackupClasses,
             label = "Backup classes",
             placeholder = { Text("3E, SL", fontSize = 12.sp) },
-            pillLabel = true
+            pillLabel = false
         )
     }
 }
@@ -1489,7 +1515,7 @@ private fun TrainAutocompleteField(
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged(onFocusChanged),
-                    pillLabel = true
+                    pillLabel = false
             )
             GlassIconButton(
                 icon = Icons.Default.Search,
@@ -1699,7 +1725,7 @@ private fun StationField(
                 }
             } else null,
             modifier = Modifier.onFocusChanged(onFocusChanged),
-            pillLabel = true
+            pillLabel = false
         )
         if (expanded && stationOptions.isNotEmpty()) {
             Column(
@@ -2076,7 +2102,7 @@ private fun CompactPassengerRow(
                 onValueChange = onName,
                 label = "Name",
                 modifier = Modifier.weight(1.55f),
-                pillLabel = true
+                pillLabel = false
             )
             FormGlassTextField(
                 value = passenger.age?.toString().orEmpty(),
@@ -2084,7 +2110,7 @@ private fun CompactPassengerRow(
                 label = "Age",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(0.55f),
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -2099,7 +2125,7 @@ private fun CompactPassengerRow(
                 selected = passenger.gender,
                 onSelected = onGender,
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassToggleChip(
                 label = "Opt Berth",
@@ -2119,7 +2145,7 @@ private fun CompactPassengerRow(
                 selected = passenger.berth,
                 onSelected = onBerth,
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassDropdown(
                 label = "Meal",
@@ -2127,7 +2153,7 @@ private fun CompactPassengerRow(
                 selected = passenger.meal,
                 onSelected = onMeal,
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -2139,7 +2165,7 @@ private fun CompactPassengerRow(
             onSelected = onConcession,
             enabled = concessionEnabled,
             modifier = Modifier.fillMaxWidth(),
-            pillLabel = true
+            pillLabel = false
         )
 
         Row(
@@ -2152,7 +2178,7 @@ private fun CompactPassengerRow(
                 selected = nationality,
                 onSelected = onNationality,
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassDropdown(
                 label = "ID Type (Optional)",
@@ -2160,7 +2186,7 @@ private fun CompactPassengerRow(
                 selected = passenger.idType.ifBlank { BookingOptions.ID_TYPES.first() },
                 onSelected = onIdType,
                 modifier = Modifier.weight(1f),
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -2169,7 +2195,7 @@ private fun CompactPassengerRow(
                 value = passenger.idNumber,
                 onValueChange = onIdNumber,
                 label = idNumberLabel,
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -2187,21 +2213,21 @@ private fun CompactPassengerRow(
                     onValueChange = onCardNo,
                     label = "Card Number",
                     modifier = Modifier.weight(1f),
-                    pillLabel = true
+                    pillLabel = false
                 )
                 FormGlassTextField(
                     value = safeStr(passenger.cardValidity),
                     onValueChange = onCardValidity,
                     label = "Card Validity",
                     modifier = Modifier.weight(1f),
-                    pillLabel = true
+                    pillLabel = false
                 )
             }
             FormGlassTextField(
                 value = passenger.dob,
                 onValueChange = onDob,
                 label = "Date Of Birth (DD-MM-YYYY)",
-                pillLabel = true
+                pillLabel = false
             )
         }
     }
@@ -2245,7 +2271,7 @@ private fun CompactChildRow(
                 onValueChange = onName,
                 label = "Child Name",
                 modifier = Modifier.weight(1.4f),
-                pillLabel = true
+                pillLabel = false
             )
             FormGlassTextField(
                 value = child.age?.toString().orEmpty(),
@@ -2253,7 +2279,7 @@ private fun CompactChildRow(
                 label = "Age (0-4)",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(0.65f),
-                pillLabel = true
+                pillLabel = false
             )
             GlassDropdown(
                 label = "Gender",
@@ -2261,7 +2287,7 @@ private fun CompactChildRow(
                 selected = child.gender,
                 onSelected = onGender,
                 modifier = Modifier.weight(0.95f),
-                pillLabel = true
+                pillLabel = false
             )
         }
     }
@@ -2338,7 +2364,7 @@ private fun MiscellaneousSection(
 
         GlassCheckbox("Coach Preferred", journey.coachPreferred, onCoachPreferred)
         SpringVisibility(journey.coachPreferred) {
-            FormGlassTextField(journey.coachId, onCoachId, "Coach Id (e.g. B2)", pillLabel = true)
+            FormGlassTextField(journey.coachId, onCoachId, "Coach Id (e.g. B2)", pillLabel = false)
         }
 
         FormGlassTextField(
@@ -2347,7 +2373,7 @@ private fun MiscellaneousSection(
             label = "Mobile No",
             placeholder = optionalMobilePlaceholder,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            pillLabel = true
+            pillLabel = false
         )
 
         GlassCheckbox("Autofill Captchas", journey.autofillCaptchas, onAutofillCaptchas)
@@ -2633,21 +2659,21 @@ private fun PaymentSection(
                         options = BookingOptions.UPI_MODES,
                         selected = selectedUpiMode,
                         onSelected = onUpiMode,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "Payment Gateway / Method",
                         options = BookingOptions.UPI_METHODS,
                         selected = selectedUpiMethod,
                         onSelected = onUpiMethod,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     if (selectedUpiMode == "Pay using UPI ID") {
                         FormGlassTextField(
                             value = safeStr(payment.vpa),
                             onValueChange = onVpa,
                             label = "UPI ID (VPA)",
-                            pillLabel = true
+                            pillLabel = false
                         )
                     } else if (selectedUpiMode != "Pay using QR") {
                         GlassDropdown(
@@ -2655,7 +2681,7 @@ private fun PaymentSection(
                             options = BookingOptions.UPI_APPS,
                             selected = selectedUpiApp,
                             onSelected = onUpiApp,
-                            pillLabel = true
+                            pillLabel = false
                         )
                         InstalledUpiAppSelector(
                             installedApps = installedUpiApps,
@@ -2675,7 +2701,7 @@ private fun PaymentSection(
                         label = "UPI PIN (for Opt-In UPI Assist)",
                         visualTransformation = passwordTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        pillLabel = true
+                        pillLabel = false
                     )
                     ShowPasswordPill(
                         checked = !masked,
@@ -2696,13 +2722,13 @@ private fun PaymentSection(
                             label = "Card Number",
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.nameOnCard,
                             onValueChange = onNameOnCard,
                             label = "Name on Card",
-                            pillLabel = true
+                            pillLabel = false
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FormGlassTextField(
@@ -2711,7 +2737,7 @@ private fun PaymentSection(
                                 label = "Exp MM",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
-                                pillLabel = true
+                                pillLabel = false
                             )
                             FormGlassTextField(
                                 value = payment.expiryYear,
@@ -2719,7 +2745,7 @@ private fun PaymentSection(
                                 label = "Exp YY/YYYY",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
-                                pillLabel = true
+                                pillLabel = false
                             )
                             FormGlassTextField(
                                 value = payment.cvv,
@@ -2728,7 +2754,7 @@ private fun PaymentSection(
                                 visualTransformation = passwordTransformation,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(0.8f),
-                                pillLabel = true
+                                pillLabel = false
                             )
                         }
                     }
@@ -2738,7 +2764,7 @@ private fun PaymentSection(
                         label = "Static Password (for HDFC Bank)",
                         placeholder = { Text("Leave blank to pay by OTP", fontSize = 12.sp) },
                         visualTransformation = passwordTransformation,
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
                 "UPI_VPA" -> {
@@ -2748,21 +2774,21 @@ private fun PaymentSection(
                         options = BookingOptions.UPI_MODES,
                         selected = selectedUpiMode,
                         onSelected = onUpiMode,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "Payment Gateway / Method",
                         options = BookingOptions.UPI_METHODS,
                         selected = selectedUpiMethod,
                         onSelected = onUpiMethod,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     if (selectedUpiMode == "Pay using UPI ID") {
                         FormGlassTextField(
                             value = safeStr(payment.vpa),
                             onValueChange = onVpa,
                             label = "UPI ID (VPA)",
-                            pillLabel = true
+                            pillLabel = false
                         )
                     } else if (selectedUpiMode != "Pay using QR") {
                         GlassDropdown(
@@ -2770,7 +2796,7 @@ private fun PaymentSection(
                             options = BookingOptions.UPI_APPS,
                             selected = selectedUpiApp,
                             onSelected = onUpiApp,
-                            pillLabel = true
+                            pillLabel = false
                         )
                         InstalledUpiAppSelector(
                             installedApps = installedUpiApps,
@@ -2791,7 +2817,7 @@ private fun PaymentSection(
                         label = "UPI PIN (for Opt-In UPI Assist)",
                         visualTransformation = passwordTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        pillLabel = true
+                        pillLabel = false
                     )
                     ShowPasswordPill(
                         checked = !masked,
@@ -2810,7 +2836,7 @@ private fun PaymentSection(
                         options = BookingOptions.CARD_GATEWAYS,
                         selected = selectedCardGateway,
                         onSelected = onCardGateway,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FormGlassTextField(
@@ -2820,14 +2846,14 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1.2f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.nameOnCard,
                             onValueChange = onNameOnCard,
                             label = "Name on Card",
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2837,7 +2863,7 @@ private fun PaymentSection(
                             label = "Exp MM",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.expiryYear,
@@ -2845,7 +2871,7 @@ private fun PaymentSection(
                             label = "Exp YY/YYYY",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.cvv,
@@ -2854,7 +2880,7 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(0.8f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     FormGlassTextField(
@@ -2863,7 +2889,7 @@ private fun PaymentSection(
                         label = "ATM PIN",
                         visualTransformation = passwordTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassCheckbox(
                         label = "Autofill Captcha & Password",
@@ -2876,7 +2902,7 @@ private fun PaymentSection(
                         label = "Static Password (for HDFC Bank)",
                         placeholder = { Text("Leave blank to pay by OTP", fontSize = 12.sp) },
                         visualTransformation = passwordTransformation,
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
                 "NETBANKING" -> {
@@ -2885,21 +2911,21 @@ private fun PaymentSection(
                         options = BookingOptions.BANKS,
                         selected = selectedBank,
                         onSelected = onBank,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "Banking Type",
                         options = BookingOptions.BANKING_TYPES,
                         selected = selectedBankingType,
                         onSelected = onBankingType,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     if (selectedBankingType == "Corporate") {
                         FormGlassTextField(
                             value = safeStr(payment.corporateId),
                             onValueChange = onCorporateId,
                             label = "Corporate Id",
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2908,7 +2934,7 @@ private fun PaymentSection(
                             onValueChange = onNetBankingUsername,
                             label = "Username",
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.netBankingPassword,
@@ -2916,7 +2942,7 @@ private fun PaymentSection(
                             label = "Password",
                             visualTransformation = passwordTransformation,
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                 }
@@ -2926,7 +2952,7 @@ private fun PaymentSection(
                         options = BookingOptions.E_WALLETS,
                         selected = selectedEWallet,
                         onSelected = onEWallet,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FormGlassTextField(
@@ -2934,7 +2960,7 @@ private fun PaymentSection(
                             onValueChange = onWalletUsername,
                             label = "Mobile No / Username",
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = safeStr(payment.walletPassword),
@@ -2942,7 +2968,7 @@ private fun PaymentSection(
                             label = "Password / PIN",
                             visualTransformation = passwordTransformation,
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     GlassCheckbox(
@@ -2962,14 +2988,14 @@ private fun PaymentSection(
                         onValueChange = onWalletUsername,
                         label = "eWallet Mobile Number",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        pillLabel = true
+                        pillLabel = false
                     )
                     FormGlassTextField(
                         value = payment.staticPassword,
                         onValueChange = onStaticPassword,
                         label = "IRCTC eWallet Transaction Password",
                         visualTransformation = passwordTransformation,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassCheckbox(
                         label = "Auto-confirm wallet payment",
@@ -2983,14 +3009,14 @@ private fun PaymentSection(
                         options = BookingOptions.CARD_GATEWAYS,
                         selected = selectedCardGateway,
                         onSelected = onCardGateway,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "Bank",
                         options = BookingOptions.BANKS,
                         selected = selectedBank,
                         onSelected = onBank,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FormGlassTextField(
@@ -3000,14 +3026,14 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1.2f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.nameOnCard,
                             onValueChange = onNameOnCard,
                             label = "Name on Card",
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3017,7 +3043,7 @@ private fun PaymentSection(
                             label = "Exp MM",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.expiryYear,
@@ -3025,7 +3051,7 @@ private fun PaymentSection(
                             label = "Exp YY/YYYY",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.cvv,
@@ -3034,7 +3060,7 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(0.8f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     FormGlassTextField(
@@ -3043,7 +3069,7 @@ private fun PaymentSection(
                         label = "Static Password (for HDFC Bank)",
                         placeholder = { Text("Leave blank to pay by OTP", fontSize = 12.sp) },
                         visualTransformation = passwordTransformation,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassCheckbox(
                         label = "Autofill Captcha & Password",
@@ -3057,14 +3083,14 @@ private fun PaymentSection(
                         options = BookingOptions.CARD_GATEWAYS,
                         selected = selectedCardGateway,
                         onSelected = onCardGateway,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "Bank",
                         options = BookingOptions.BANKS,
                         selected = selectedBank,
                         onSelected = onBank,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FormGlassTextField(
@@ -3074,14 +3100,14 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1.2f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.nameOnCard,
                             onValueChange = onNameOnCard,
                             label = "Name on Card",
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3091,7 +3117,7 @@ private fun PaymentSection(
                             label = "Exp MM",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.expiryYear,
@@ -3099,7 +3125,7 @@ private fun PaymentSection(
                             label = "Exp YY/YYYY",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                         FormGlassTextField(
                             value = payment.cvv,
@@ -3108,7 +3134,7 @@ private fun PaymentSection(
                             visualTransformation = passwordTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(0.8f),
-                            pillLabel = true
+                            pillLabel = false
                         )
                     }
                     GlassDropdown(
@@ -3116,7 +3142,7 @@ private fun PaymentSection(
                         options = BookingOptions.UPI_APPS,
                         selected = selectedUpiApp,
                         onSelected = onUpiApp,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     InstalledUpiAppSelector(
                         installedApps = installedUpiApps,
@@ -3127,7 +3153,7 @@ private fun PaymentSection(
                         value = safeStr(payment.vpa),
                         onValueChange = onVpa,
                         label = "UPI ID (VPA)",
-                        pillLabel = true
+                        pillLabel = false
                     )
                     FormGlassTextField(
                         value = safeStr(payment.upiPin),
@@ -3135,7 +3161,7 @@ private fun PaymentSection(
                         label = "UPI PIN (for Opt-In UPI Assist)",
                         visualTransformation = passwordTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        pillLabel = true
+                        pillLabel = false
                     )
                     ShowPasswordPill(
                         checked = !masked,
@@ -3147,7 +3173,7 @@ private fun PaymentSection(
                         label = "Static Password (for HDFC Bank)",
                         placeholder = { Text("Leave blank to pay by OTP", fontSize = 12.sp) },
                         visualTransformation = passwordTransformation,
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
                 "SCAN_AND_PAY" -> {
@@ -3161,20 +3187,20 @@ private fun PaymentSection(
                         options = BookingOptions.UPI_METHODS,
                         selected = selectedUpiMethod,
                         onSelected = onUpiMethod,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     GlassDropdown(
                         label = "UPI App (optional)",
                         options = BookingOptions.UPI_APPS,
                         selected = selectedUpiApp,
                         onSelected = onUpiApp,
-                        pillLabel = true
+                        pillLabel = false
                     )
                     FormGlassTextField(
                         value = safeStr(payment.vpa),
                         onValueChange = onVpa,
                         label = "UPI ID (VPA) for collect requests",
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
                 "COD" -> {
@@ -3189,7 +3215,7 @@ private fun PaymentSection(
                         selected = payment.bank.takeIf { it in BookingOptions.POD_PROVIDERS }
                             ?: BookingOptions.POD_PROVIDERS.first(),
                         onSelected = onBank,
-                        pillLabel = true
+                        pillLabel = false
                     )
                 }
             }
@@ -3206,7 +3232,7 @@ private fun PaymentSection(
                 options = BookingOptions.DELAY_SECONDS,
                 selected = selectedDelay,
                 onSelected = onDelaySec,
-                pillLabel = true
+                pillLabel = false
             )
         }
 
@@ -3223,10 +3249,10 @@ private fun GstDetailsContent(
     inv: InvoiceDetails,
     viewModel: FormEditorViewModel
 ) {
-    FormGlassTextField(inv.gstin, remember(viewModel) { viewModel::setGstin }, "GSTIN", pillLabel = true)
-    FormGlassTextField(inv.name, remember(viewModel) { viewModel::setInvoiceName }, "Name", pillLabel = true)
-    FormGlassTextField(inv.flatOrBlock, remember(viewModel) { viewModel::setFlatBlock }, "Flat / Door / Block", pillLabel = true)
-    FormGlassTextField(inv.streetOrLane, remember(viewModel) { viewModel::setStreetLane }, "Street / Lane", pillLabel = true)
+    FormGlassTextField(inv.gstin, remember(viewModel) { viewModel::setGstin }, "GSTIN", pillLabel = false)
+    FormGlassTextField(inv.name, remember(viewModel) { viewModel::setInvoiceName }, "Name", pillLabel = false)
+    FormGlassTextField(inv.flatOrBlock, remember(viewModel) { viewModel::setFlatBlock }, "Flat / Door / Block", pillLabel = false)
+    FormGlassTextField(inv.streetOrLane, remember(viewModel) { viewModel::setStreetLane }, "Street / Lane", pillLabel = false)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FormGlassTextField(
             value = inv.pin,
@@ -3234,9 +3260,9 @@ private fun GstDetailsContent(
             label = "PIN",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(0.8f),
-            pillLabel = true
+            pillLabel = false
         )
-        FormGlassTextField(inv.city, remember(viewModel) { viewModel::setCity }, "City", modifier = Modifier.weight(1.2f), pillLabel = true)
+        FormGlassTextField(inv.city, remember(viewModel) { viewModel::setCity }, "City", modifier = Modifier.weight(1.2f), pillLabel = false)
     }
-    FormGlassTextField(inv.areaOrLocality, remember(viewModel) { viewModel::setAreaLocality }, "Area / Locality", pillLabel = true)
+    FormGlassTextField(inv.areaOrLocality, remember(viewModel) { viewModel::setAreaLocality }, "Area / Locality", pillLabel = false)
 }

@@ -3,6 +3,9 @@ package com.quickbooking.app.ui.backup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +64,9 @@ import com.quickbooking.app.ui.theme.GlassPillButton
 import com.quickbooking.app.ui.theme.GlassSectionHeader
 import com.quickbooking.app.ui.theme.GlassTextField
 import com.quickbooking.app.ui.theme.GlassToggleChip
+import com.quickbooking.app.ui.theme.LayoutPrefs
+import com.quickbooking.app.ui.theme.LayoutStyle
+import com.quickbooking.app.ui.theme.ShapeTokens
 import com.quickbooking.app.ui.theme.ThemeMode
 import com.quickbooking.app.ui.theme.ThemePrefs
 import com.quickbooking.app.ui.theme.rememberResponsiveMetrics
@@ -173,6 +180,11 @@ fun BackupScreen(
         ThemePrefs.save(context, mode)
         onThemeModeChange(mode)
     }
+
+    // Layout selector state: shared LayoutPrefs flow (seeded by
+    // LayoutPrefs.initFromPrefs in QuickBookingApp/AppNavHost); save()
+    // updates the flow so the hoisted QuickBookingTheme recomposes.
+    val layoutStyle by LayoutPrefs.layoutFlow.collectAsState()
 
     var exportPassword by remember { mutableStateOf("") }
     var exportConfirm by remember { mutableStateOf("") }
@@ -336,6 +348,62 @@ fun BackupScreen(
                             color = Glass.TextSecondary,
                             fontSize = 12.sp
                         )
+                        Text(
+                            text = "Layout Style",
+                            color = Glass.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        LayoutStyle.entries.forEach { style ->
+                            val selectedStyle = style == layoutStyle
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(ShapeTokens.card)
+                                    .background(
+                                        if (selectedStyle) Glass.Primary.copy(alpha = 0.28f)
+                                        else Glass.GlassTop.copy(alpha = 0.45f),
+                                        ShapeTokens.card
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (selectedStyle) Glass.Cyan.copy(alpha = 0.55f)
+                                        else Glass.GlassStroke,
+                                        ShapeTokens.card
+                                    )
+                                    .clickable { LayoutPrefs.save(context, style) }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = style.label,
+                                        color = if (selectedStyle) Glass.TextPrimary else Glass.TextSecondary,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selectedStyle) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = style.subtitle,
+                                        color = Glass.TextSecondary,
+                                        fontSize = 11.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (selectedStyle) {
+                                    Spacer(modifier = Modifier.size(8.dp))
+                                    Text(
+                                        text = "On",
+                                        color = Glass.Cyan,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,8 @@ internal fun slotStatusColor(status: SlotStatus): Color = when (status) {
  * to a tiny corner pill; dragging anywhere on the bar moves it (clamped
  * on-screen from its bottom-start dock). Tap a chip to switch slots, tap
  * the current chip to collapse, long-press a chip for its settings.
+ * [bottomClearance] optionally reserves extra transparent space below the
+ * capsule (default 0.dp = current docked behaviour for existing callers).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -77,7 +80,8 @@ fun FloatingSlotBar(
     onSelect: (Int) -> Unit,
     onOpenSettings: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenGrid: () -> Unit = {}
+    onOpenGrid: () -> Unit = {},
+    bottomClearance: Dp = 0.dp
 ) {
     val pillShape = remember { RoundedCornerShape(50.dp) }
     // Keyed on palette colors so the brush rebuilds on Day/Night switch
@@ -118,6 +122,7 @@ fun FloatingSlotBar(
     Row(
         modifier = modifier
             .offset { offset }
+            .padding(bottom = bottomClearance)
             .onSizeChanged { barSize = it }
             .clip(pillShape)
             .background(Glass.CanvasElevated.copy(alpha = 0.92f), pillShape)

@@ -4,6 +4,8 @@ import android.app.Application
 import android.os.Build
 import android.webkit.WebView
 import com.quickbooking.app.data.model.SlotProcess
+import com.quickbooking.app.ui.theme.LayoutPrefs
+import com.quickbooking.app.ui.theme.ThemePrefs
 import java.io.File
 
 class QuickBookingApp : Application() {
@@ -35,6 +37,8 @@ class QuickBookingApp : Application() {
         if (SlotProcess.slotForProcessName(currentProcessName()) != null) {
             com.quickbooking.app.ui.slots.MultiSlotServiceManager.start(this)
         }
+        ThemePrefs.initFromPrefs(this)
+        LayoutPrefs.initFromPrefs(this)
         container = AppContainer(this)
     }
 

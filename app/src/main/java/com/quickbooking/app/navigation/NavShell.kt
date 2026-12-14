@@ -3,6 +3,7 @@ package com.quickbooking.app.navigation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,10 +18,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
@@ -65,6 +69,7 @@ import com.quickbooking.app.ui.theme.ThemeMode
 import com.quickbooking.app.ui.slots.SlotLabelPrefs
 import com.quickbooking.app.ui.slots.SlotQrPayPrefs
 import com.quickbooking.app.ui.theme.ThemePrefs
+import com.quickbooking.app.ui.theme.rememberResponsiveMetrics
 import com.quickbooking.app.ui.theme.resolveDarkMode
 import com.quickbooking.app.ui.webview.IrctcPageClock
 import com.quickbooking.app.ui.webview.NtpClockSync
@@ -125,7 +130,13 @@ fun HeaderClockCluster(showToggle: Boolean = true, modifier: Modifier = Modifier
             calibration?.source == NtpClockSync.Source.MANUAL_TRIM -> Glass.Emerald
         else -> Glass.Amber
     }
-    val chipText = IrctcPageClock.formatPillClock(correctedMs, effectiveOffsetMs)
+    val chipTextFull = IrctcPageClock.formatPillClock(correctedMs, effectiveOffsetMs)
+    // Truncation-safe on compact widths (<380dp, responsiveMetricsFor tier):
+    // formatPillClock is "HH:mm:ss ±X.Xs", so its first 5 chars are the
+    // HH:mm clock without seconds/offset. Full text stays in the semantics
+    // description and the tap popover keeps the exact values.
+    val metrics = rememberResponsiveMetrics()
+    val chipText = if (metrics.isCompactWidth) chipTextFull.take(5) else chipTextFull
     // Breathing pulse on the status dot only: alpha 0.55..1.0 (700ms legs,
     // ~1400ms full cycle) with a matching 0.92..1.0 scale. No layout change.
     val dotTransition = rememberInfiniteTransition(label = "HeaderClockDotPulse")
@@ -153,7 +164,7 @@ fun HeaderClockCluster(showToggle: Boolean = true, modifier: Modifier = Modifier
                 .background(Glass.CanvasElevated.copy(alpha = 0.85f), shape)
                 .border(1.dp, tone.copy(alpha = 0.55f), shape)
                 .semantics {
-                    contentDescription = "IRCTC clock $chipText. Tap for clock details."
+                    contentDescription = "IRCTC clock $chipTextFull. Tap for clock details."
                 }
                 .clickable(
                     role = androidx.compose.ui.semantics.Role.Button,
@@ -183,7 +194,7 @@ fun HeaderClockCluster(showToggle: Boolean = true, modifier: Modifier = Modifier
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Visible
+                overflow = TextOverflow.Ellipsis
             )
         }
         if (showToggle) {
@@ -333,10 +344,10 @@ private fun androidx.compose.foundation.layout.RowScope.DockTab(
                 scaleY = pressScale
             }
             .clip(ShapeTokens.pill)
-            .background(
-                if (selected) Glass.Primary.copy(alpha = 0.28f) else Color.Transparent,
-                ShapeTokens.pill
-            )
+            // Selected background is the sliding indicator pill in
+            // QuickBookingBottomBar (drawn behind this tab), not a static
+            // per-tab fill, so it animates between tabs.
+            .background(Color.Transparent, ShapeTokens.pill)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -386,6 +397,14 @@ fun QuickBookingBottomBar(
         currentRoute == "backup" -> "backup"
         else -> null
     }
+    val selectedIndex = when (selected) {
+        "home" -> 0
+        "slots" -> 1
+        "trains" -> 2
+        "vault" -> 3
+        "backup" -> 4
+        else -> -1
+    }
     // Floating Super Liquid Glass dock: pill container with specular rim,
     // bouncy selected pill (BouncyIcon) and tactile press-scale per tab.
     // The proper train glyph is QbIcons.Train (material-icons-core 1.7.3,
@@ -397,65 +416,94 @@ fun QuickBookingBottomBar(
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         LiquidGlassDock(modifier = Modifier.fillMaxWidth()) {
-            DockTab(
-                label = "Book",
-                selected = selected == "home",
-                onClick = { onNavigate("home") }
-            ) {
-                Icon(
-                    Icons.Default.Home,
-                    contentDescription = "Book",
-                    tint = if (selected == "home") Glass.Cyan else Glass.TextSecondary,
-                    modifier = Modifier.size(22.dp)
+            // Sliding active-tab indicator: the five tabs are equal-weight,
+            // so the pill is (inner width / 5) wide and springs by
+            // tabWidth * selectedIndex. Drawn behind the tabs Row; the Row
+            // gives the host Box its height (overlay uses matchParentSize).
+            BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                val tabWidth = maxWidth / 5
+                val indicatorOffsetX by animateDpAsState(
+                    targetValue = if (selectedIndex >= 0) tabWidth * selectedIndex else 0.dp,
+                    animationSpec = spring(dampingRatio = 0.8f),
+                    label = "BottomBarIndicatorOffsetX"
                 )
-            }
-            DockTab(
-                label = "Slots",
-                selected = selected == "slots",
-                onClick = { onNavigate("slots") }
-            ) {
-                Icon(
-                    QbIcons.Copy,
-                    contentDescription = "Slots",
-                    tint = if (selected == "slots") Glass.Cyan else Glass.TextSecondary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            DockTab(
-                label = "Trains",
-                selected = selected == "trains",
-                onClick = { onNavigate(trainsDestination ?: "home") }
-            ) {
-                Icon(
-                    QbIcons.Train,
-                    contentDescription = "Trains",
-                    tint = if (selected == "trains") Glass.Cyan else Glass.TextSecondary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            DockTab(
-                label = "Vault",
-                selected = selected == "vault",
-                onClick = { onNavigate("vault") }
-            ) {
-                Icon(
-                    Icons.Default.Lock,
-                    contentDescription = "Vault",
-                    tint = if (selected == "vault") Glass.Cyan else Glass.TextSecondary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            DockTab(
-                label = "Settings",
-                selected = selected == "backup",
-                onClick = { onNavigate("backup") }
-            ) {
-                Icon(
-                    Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = if (selected == "backup") Glass.Cyan else Glass.TextSecondary,
-                    modifier = Modifier.size(22.dp)
-                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (selectedIndex >= 0) {
+                        Box(modifier = Modifier.matchParentSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .offset(x = indicatorOffsetX)
+                                    .width(tabWidth)
+                                    .fillMaxHeight()
+                                    .clip(ShapeTokens.pill)
+                                    .background(Glass.Primary.copy(alpha = 0.28f), ShapeTokens.pill)
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        DockTab(
+                            label = "Book",
+                            selected = selected == "home",
+                            onClick = { onNavigate("home") }
+                        ) {
+                            Icon(
+                                Icons.Default.Home,
+                                contentDescription = "Book",
+                                tint = if (selected == "home") Glass.Cyan else Glass.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        DockTab(
+                            label = "Slots",
+                            selected = selected == "slots",
+                            onClick = { onNavigate("slots") }
+                        ) {
+                            Icon(
+                                QbIcons.Copy,
+                                contentDescription = "Slots",
+                                tint = if (selected == "slots") Glass.Cyan else Glass.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        DockTab(
+                            label = "Trains",
+                            selected = selected == "trains",
+                            onClick = { onNavigate(trainsDestination ?: "home") }
+                        ) {
+                            Icon(
+                                QbIcons.Train,
+                                contentDescription = "Trains",
+                                tint = if (selected == "trains") Glass.Cyan else Glass.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        DockTab(
+                            label = "Vault",
+                            selected = selected == "vault",
+                            onClick = { onNavigate("vault") }
+                        ) {
+                            Icon(
+                                Icons.Default.Lock,
+                                contentDescription = "Vault",
+                                tint = if (selected == "vault") Glass.Cyan else Glass.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        DockTab(
+                            label = "Settings",
+                            selected = selected == "backup",
+                            onClick = { onNavigate("backup") }
+                        ) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = if (selected == "backup") Glass.Cyan else Glass.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

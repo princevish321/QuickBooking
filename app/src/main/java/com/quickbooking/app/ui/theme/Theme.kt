@@ -9,12 +9,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -31,6 +33,14 @@ import kotlin.math.pow
  * [LIGHT] / [DARK] pin an explicit palette. Persisted via [ThemePrefs].
  */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/**
+ * Active [LayoutStyle] for the composition subtree. Defaults to
+ * [LayoutStyle.AURORA_GLASS] so callers that never set a layout (slot
+ * activities, previews) keep the original visuals; [QuickBookingTheme]
+ * provides the collected preference for the main nav host.
+ */
+val LocalLayoutStyle = staticCompositionLocalOf { LayoutStyle.AURORA_GLASS }
 
 /** True when [mode] resolves to the dark palette given the system setting. */
 fun resolveDarkMode(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
@@ -330,10 +340,15 @@ private fun quickBookingColorScheme(palette: GlassPalette, dark: Boolean) =
  * resolved against the system setting. The resolved palette is applied to
  * the [Glass] facade in a [SideEffect] so every `Glass.X` reader recomposes
  * on a day/night switch, and the Material3 scheme is derived from the same
- * palette.
+ * palette. [layoutStyle] is provided via [LocalLayoutStyle]; the default
+ * path renders exactly as before.
  */
 @Composable
-fun QuickBookingTheme(mode: ThemeMode? = null, content: @Composable () -> Unit) {
+fun QuickBookingTheme(
+    mode: ThemeMode? = null,
+    layoutStyle: LayoutStyle = LayoutStyle.AURORA_GLASS,
+    content: @Composable () -> Unit
+) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val prefsMode = remember(context) { ThemePrefs.load(context) }
@@ -362,8 +377,9 @@ fun QuickBookingTheme(mode: ThemeMode? = null, content: @Composable () -> Unit) 
         }
     }
     val scheme = remember(palette, dark) { quickBookingColorScheme(palette, dark) }
-    MaterialTheme(
-        colorScheme = scheme,
-        content = content
-    )
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(LocalLayoutStyle provides layoutStyle) {
+            content()
+        }
+    }
 }

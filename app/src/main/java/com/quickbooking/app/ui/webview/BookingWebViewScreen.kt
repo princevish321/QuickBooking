@@ -142,6 +142,7 @@ import com.quickbooking.app.ui.theme.GlassBanner
 import com.quickbooking.app.ui.theme.QbIcons
 import com.quickbooking.app.ui.theme.ShapeTokens
 import com.quickbooking.app.ui.theme.SpringVisibility
+import com.quickbooking.app.ui.theme.responsiveMetricsFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -1642,10 +1643,14 @@ fun BookingWebViewScreen(
                     )
                 }
 
+                // Bottom clearance for FloatingSlotBar (slots 1-4): the
+                // foreground WebView reserves 64dp so the docked bar overlays
+                // reserved space, never the QR/payment stage. Layout-only.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
+                        .padding(bottom = if (slotIndex in 1..4) 64.dp else 0.dp)
                 ) {
                     // Foreground always hosts the raw WebView directly
                     // (guardrail: single-tab path byte-identical). While
@@ -2703,6 +2708,31 @@ fun BookingHudStrip(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // 6-segment booking progress strip: segments up to the current
+        // 1/6..6/6 step (parsed from stepPrefix) fill with the stage tone.
+        val hudStepIndex = stepPrefix.substringBefore("/").trim().toIntOrNull()
+            ?.coerceIn(1, 6) ?: 1
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Booking step $hudStepIndex of 6" },
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            for (segment in 1..6) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(TopPillShape)
+                        .background(
+                            if (segment <= hudStepIndex) tone
+                            else Glass.CanvasVariant.copy(alpha = 0.85f),
+                            TopPillShape
+                        )
+                )
+            }
+        }
         // HUD Row 1: full-width stage + compact availability badge + Retry.
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2885,6 +2915,13 @@ fun LiveClock(
     /** "@<IRCTC User ID>" prefix (ID Label mode); "" keeps the legacy line. */
     identityPrefix: String = ""
 ) {
+    // Truncation-safe compact tier (<380dp wide): drop the delta suffix and
+    // shrink the countdown pill so siblings can never be pushed off-screen.
+    val liveClockConfiguration = LocalConfiguration.current
+    val isCompactWidth = responsiveMetricsFor(
+        liveClockConfiguration.screenWidthDp,
+        liveClockConfiguration.screenHeightDp
+    ).isCompactWidth
     var clock by remember { mutableStateOf("") }
     var countdown by remember { mutableStateOf("") }
     // Fire feedback (single hook): buzz/chime exactly once when THIS
@@ -2952,7 +2989,7 @@ fun LiveClock(
             append(countdownLabel)
         }
     }
-    Column {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -2971,7 +3008,7 @@ fun LiveClock(
                 // It remains visible in the status line below.
                 text = buildString {
                     append(clock)
-                    if (serverTimeSynced) {
+                    if (serverTimeSynced && !isCompactWidth) {
                         IrctcPageClock.formatDelta(serverOffsetMs)?.let { append(" $it") }
                     }
                 },
@@ -3029,9 +3066,11 @@ fun LiveClock(
                             Text(
                                 text = animatedCountdown,
                                 color = pillTone,
-                                fontSize = 10.sp,
+                                fontSize = if (isCompactWidth) 9.sp else 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -3046,7 +3085,8 @@ fun LiveClock(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

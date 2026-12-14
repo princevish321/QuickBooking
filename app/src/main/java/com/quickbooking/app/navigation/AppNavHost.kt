@@ -80,6 +80,8 @@ import com.quickbooking.app.ui.theme.GlassCard
 import com.quickbooking.app.ui.theme.GlassDark
 import com.quickbooking.app.ui.theme.GlassLight
 import com.quickbooking.app.ui.theme.GlassPillButton
+import com.quickbooking.app.ui.theme.LayoutPrefs
+import com.quickbooking.app.ui.theme.QuickBookingTheme
 import com.quickbooking.app.ui.theme.ThemeMode
 import com.quickbooking.app.ui.theme.ThemePrefs
 import com.quickbooking.app.ui.theme.resolveDarkMode
@@ -187,9 +189,11 @@ fun AppNavHost() {
     // MainActivity/other activities) reads the same prefs at startup.
     val systemDark = isSystemInDarkTheme()
     ThemePrefs.initFromPrefs(context)
+    LayoutPrefs.initFromPrefs(context)
     SlotLabelPrefs.initFromPrefs(context)
     SlotQrPayPrefs.initFromPrefs(context)
     val themeMode by ThemePrefs.modeFlow.collectAsState()
+    val layoutStyle by LayoutPrefs.layoutFlow.collectAsState()
     val themeDark = resolveDarkMode(themeMode, systemDark)
     SideEffect { Glass.applyPalette(if (themeDark) GlassDark else GlassLight) }
 
@@ -282,6 +286,11 @@ fun AppNavHost() {
         }
     }
 
+    // Nested theme: hoists the collected layoutStyle into LocalLayoutStyle
+    // for the whole shell (MainActivity's outer QuickBookingTheme keeps the
+    // default; this inner provider wins). Same mode/palette, so the default
+    // layout renders unchanged.
+    QuickBookingTheme(mode = themeMode, layoutStyle = layoutStyle) {
     Scaffold(
         containerColor = Glass.Canvas,
         bottomBar = {
@@ -794,6 +803,7 @@ fun AppNavHost() {
                 }
             }
         }
+    }
     }
 }
 
