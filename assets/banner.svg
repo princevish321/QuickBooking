@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500" role="img" aria-label="QuickBooking — High-Speed 120 Hz Multi-Slot IRCTC Automation">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1a"/>
+      <stop offset="0.5" stop-color="#0d1b3e"/>
+      <stop offset="1" stop-color="#04222b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="500" rx="44" fill="url(#bg)"/>
+  <circle cx="1330" cy="90" r="330" fill="url(#glow1)"/>
+  <circle cx="180" cy="430" r="300" fill="url(#glow2)"/>
+  <rect x="28" y="28" width="1544" height="444" rx="34" fill="none" stroke="#22d3ee" stroke-opacity="0.28" stroke-width="2"/>
+
+  <!-- Liquid glass blobs -->
+  <circle cx="330" cy="150" r="120" fill="url(#glass)"/>
+  <circle cx="1230" cy="360" r="150" fill="url(#glass)"/>
+  <circle cx="760" cy="70" r="70" fill="url(#glass)"/>
+
+  <!-- Lightning bolt badge -->
+  <g>
+    <rect x="92" y="118" width="150" height="150" rx="40" fill="url(#glass)" stroke="#22d3ee" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M178 138 L132 222 L162 222 L138 268 L208 182 L172 182 L198 138 Z" fill="url(#accent)"/>
+  </g>
+
+  <!-- Title -->
+  <text x="285" y="205" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="96" font-weight="800" fill="#ffffff">Quick<tspan fill="#22d3ee">Booking</tspan></text>
+  <text x="290" y="262" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="31" fill="#9fd8e8">High-Speed 120 Hz Multi-Slot IRCTC Automation</text>
+  <text x="290" y="304" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="28" fill="#7dd3c8">Desktop-Mode QR Checkout Engine · Super Liquid Glass UI</text>
+
+  <!-- QR motif -->
+  <g>
+    <rect x="1312" y="120" width="86" height="86" rx="14" fill="#0b1026" fill-opacity="0.55" stroke="#22d3ee" stroke-width="7"/>
+    <rect x="1338" y="146" width="34" height="34" fill="#22d3ee"/>
+    <rect x="1430" y="120" width="86" height="86" rx="14" fill="#0b1026" fill-opacity="0.55" stroke="#e8fbff" stroke-width="7"/>
+    <rect x="1430" y="238" width="86" height="86" rx="14" fill="#0b1026" fill-opacity="0.55" stroke="#34d399" stroke-width="7"/>
+    <rect x="1312" y="238" width="86" height="86" rx="14" fill="#0b1026" fill-opacity="0.55" stroke="#e8fbff" stroke-width="7"/>
+    <rect x="1414" y="218" width="24" height="24" fill="#34d399"/>
+    <rect x="1388" y="290" width="24" height="24" fill="#22d3ee"/>
+  </g>
+
+  <!-- Feature pills -->
+  <g font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="21" fill="#dff6ff">
+    <rect x="92" y="392" width="262" height="46" rx="23" fill="url(#glass)" stroke="#22d3ee" stroke-opacity="0.45"/>
+    <text x="223" y="422" text-anchor="middle">120 Hz · 4-Grid</text>
+    <rect x="372" y="392" width="252" height="46" rx="23" fill="url(#glass)" stroke="#22d3ee" stroke-opacity="0.45"/>
+    <text x="498" y="422" text-anchor="middle">BHIM/UPI → PhonePe</text>
+    <rect x="642" y="392" width="272" height="46" rx="23" fill="url(#glass)" stroke="#34d399" stroke-opacity="0.45"/>
+    <text x="778" y="422" text-anchor="middle">6/6 Scan QR to Pay</text>
+    <rect x="932" y="392" width="292" height="46" rx="23" fill="url(#glass)" stroke="#a78bfa" stroke-opacity="0.45"/>
+    <text x="1078" y="422" text-anchor="middle">PNR · CNF/RAC/WL</text>
+  </g>
+</svg>

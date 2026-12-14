@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="QuickBooking" width="880">
+  <img src="assets/banner.svg" alt="QuickBooking — High-Speed 120 Hz Multi-Slot IRCTC Automation &amp; Desktop-Mode QR Checkout Engine with Super Liquid Glass UI" width="100%">
 </p>
 
 <h1 align="center">QuickBooking</h1>
@@ -21,25 +21,31 @@
   Save a tatkal form once — QuickBooking logs in, searches, fills passengers, picks
   <strong>BHIM/UPI → PhonePe</strong>, renders the scannable QR <em>inside the app</em>, and reports your
   PNR/CNF result. Run up to <strong>4 slots in parallel</strong> at 120 Hz.
+  <br>🌐 <a href="https://princevish321.github.io/QuickBooking/">Live showcase page</a>
 </p>
 
 ---
 
 ## 📸 Live UI Showcase
 
-| Super Liquid Glass Dashboard | 120 Hz Multi-Slot Execution |
+| Super Liquid Glass Dashboard — Night | Super Liquid Glass Dashboard — Day |
 | :---: | :---: |
-| <img src="docs/screenshots/dashboard-night.png" width="300" alt="Dashboard Night"> | <img src="docs/screenshots/grid-4x2.png" width="300" alt="4-Grid multi-slot"> |
-| <img src="docs/screenshots/dashboard-day.png" width="300" alt="Dashboard Day"> | **4-Grid (2×2)** — bound IRCTC User IDs, live latency HUD, per-tile QR pills |
+| <img src="docs/screenshots/shot_night.png" width="300" alt="Dashboard Night"> | <img src="docs/screenshots/shot_day4.png" width="300" alt="Dashboard Day"> |
+| Translucent glass cards, Next Launch countdown, saved-form chips | Adaptive Day glass theme — same layout, light material |
 
-| Desktop-Mode Pinned QR Checkout | 4-Stage Form Editor |
+| 120 Hz 4-Grid (2×2) Multi-Slot Execution | Desktop-Mode Pinned QR Checkout |
 | :---: | :---: |
-| <img src="docs/screenshots/qr-checkout.png" width="300" alt="QR checkout"> | <img src="docs/screenshots/form-editor.png" width="300" alt="Form editor"> |
-| **6/6 Scan QR to Pay** — quiet-zone-safe QR, zero drift, PNR/CNF watcher banner | **Login · Journey + Backup Train · Passengers · Payment** — keyboard-safe fields, 1-Tap QR Pay |
+| <img src="docs/screenshots/shot_grid3.png" width="300" alt="4-Grid multi-slot"> | <img src="docs/screenshots/shot_qr.png" width="300" alt="QR checkout"> |
+| Isolated `:slot1`–`:slot4` WebViews, bound IRCTC User IDs, live latency HUD, `6/6 Scan QR to Pay` in both tiles | Quiet-zone-safe PhonePe QR (`Scan via any UPI app`), crisp native zoom, cyan card outline |
+
+| 4-Stage Form Editor — Journey + Backup Train |
+| :---: |
+| <img src="docs/screenshots/shot_form.png" width="300" alt="Form editor"> |
+| **Login · Journey + Backup Train · Passengers · Payment** — keyboard-safe fields, backup train/class fallback, 1-Tap QR Pay |
 
 ---
 
-## ✨ Key Features
+## ✨ Key Features & Technical Highlights
 
 ### 🧩 Multi-Process 4-Grid (2×2) & Auto Split (`:slot1`–`:slot4`)
 Isolated WebView sessions per slot (own process, cookies, IRCTC login) hosted via
@@ -59,7 +65,7 @@ Tatkal-ready: NTP/IRCTC clock-synced countdown windows (GN 08:00, AC 10:00, SL/F
 high-load toast recovery with bounded retries, and client-IP issue detection that halts instead
 of blind-retrying.
 
-### 📷 Viewport-Pinned Scannable QR Stage & PNR Parser
+### 📷 Viewport-Pinned Scannable QR Stage (`#qb-qr-fixed-stage`) & PNR Result Parser
 - Measures the exact QR `<canvas>/<img>` and fits the full square to ≤72% of both visible
   dimensions — **14%+ white quiet zone on all 4 sides, zero edge clipping**.
 - Native WebView zoom (crisp re-rasterization, no blur no CSS-transform cropping),
@@ -95,7 +101,7 @@ flowchart LR
 | Slots | 4 processes (`:slot1`–`:slot4`), SurfaceControlViewHost @ 120 Hz |
 | Automation | Injected JS engine (`AutoFillScript`) + DOM-driven stage machine |
 | QR | Detector snippet + native zoom-to-fit, signature-locked |
-| Storage | Encrypted profile store (Keystore-backed), PNR vault (biometric-ready) |
+| Storage | Encrypted profile store (Keystore-backed), PNR vault |
 | Networking | Custom DNS fallback client, per-slot proxy/Direct routing |
 
 ---
@@ -112,9 +118,9 @@ QuickBooking/
 │   ├── data/model/      # Forms, journey, payment models
 │   └── data/local/      # Encrypted stores, slot status bus
 ├── app/src/test/        # 600+ JVM unit tests (zero failures)
+├── assets/banner.svg    # Hero banner
 ├── docs/
-│   ├── assets/logo.svg
-│   ├── screenshots/     # Showcase captures
+│   ├── screenshots/     # Showcase captures (Day/Night, grid, QR, form)
 │   └── index.html       # GitHub Pages landing preview
 └── build.gradle.kts
 ```
@@ -129,7 +135,7 @@ QuickBooking/
 # Unit tests (offline)
 ./gradlew testDebugUnitTest --offline
 
-# Release APK (signed with the project debug-keystore config by default)
+# Release APK
 ./gradlew assembleRelease --offline
 # -> app/build/outputs/apk/release/app-release.apk
 ```
