@@ -1,0 +1,85 @@
+QUICKBOOKING — UX/UI, STATION SEARCH & IRCTC AUTO-FILL REPAIR REPORT
+===================================================================
+
+Project Directory: /data/user/0/ai.antigem/files/home/projects/QuickBooking
+Reference APK:     /sdcard/base.apk (com.tatkal.train.quick — decoded login.js, irctc_new.js, backup/login.js)
+Output Signed APK: /sdcard/Download/QuickBooking_new.apk
+                   (/data/user/0/ai.antigem/files/home/projects/QuickBooking/app/build/outputs/apk/debug/app-debug.apk)
+
+1. BUG 1 — SIMPLIFIED FORM-FILLING UX/UI
+----------------------------------------
+Issues Fixed:
+- Replaced the 4-tab split (`Journey`, `Passengers`, `GST / More`, `Payment`) and heavy nested
+  passenger/child `GlassCard`s in `FormEditorScreen.kt` with a streamlined single-scroll form:
+  * Route, Date & Train (with one-tap Swap `⇅`, compact Date/Calendar row, Class/Quota row, and
+    Train No + `Live Search` row)
+  * IRCTC Account & Mobile (Saved ID selector, Username/Password side-by-side, Mobile + Manual login)
+  * Passengers (compact flat rows separated by subtle dividers with inline Name/Age + Gender/Berth
+    and toggleable `Meal/Options ▾`, plus inline `+ Passenger` / `+ Child`)
+  * Payment Preference
+- Moved optional / rarely used sections (`Optional: Boarding & Preferences` and
+  `Optional: GST Details`) into collapsed-by-default `CollapsibleSection` blocks (`GlassComponents.kt`)
+  so the primary booking workflow stays clean and fast to fill.
+
+2. BUG 2 — STATION SEARCH RANKING (`tna` -> `THANE - TNA` #1) & CURSOR AT END
+-----------------------------------------------------------------------------
+Root Causes Identified:
+- In `StationRepository.kt`, an early loop `break` at `limit * 3` (24 total matches) halted
+  scanning `stations.json` before reaching `THANE - TNA` at index 7775, allowing earlier
+  substring matches (`ANANTNAG - ANT`, `BHAWANIPATNA - BWIP`, `CHANNAPATNA - CPT`, ...) to fill
+  all slots.
+- In `FormEditorScreen.kt` (`StationField`), plain `String` state + external `LaunchedEffect` text
+  updates when matching 3-letter codes rewrote the field text without advancing selection, leaving
+  the cursor inside the station name (`LON|AVALA - LNL`).
+
+Fixes Implemented:
+- `StationRepository.kt`: Removed the premature `break`, added O(1) `codeIndex` exact-match
+  insertion, and scanned the full station snapshot into strict 4-tier priority order:
+  1. Exact station code match (`THANE - TNA` ranks #1 for `"tna"`)
+  2. Station code starts-with match
+  3. Station name starts-with match
+  4. Contains match fallback
+- `FormEditorScreen.kt` (`StationInputCursor`, `StationField`) & `GlassComponents.kt`
+  (`GlassTextFieldValue`): Migrated `StationField` to `TextFieldValue`, added `StationInputCursor`
+  (`TextRange(text.length)`, `composition = null`), prevented mid-typing text rewriting, added an
+  explicit `forceCursorToEnd` + stale IME selection guard after dropdown picks or swaps, and
+  added a quick clear (`✕`) action.
+
+3. BUG 3 — IRCTC WEBVIEW AUTO-FILL ("Illegal invocation", POPUPS & PRIMAL/NG SELECTORS)
+---------------------------------------------------------------------------------------
+Root Causes Identified:
+- `setNativeValue()` invoked `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(...)`
+  on selector `[formcontrolname="origin"]` when it matched `<p-autocomplete>` (non-`HTMLInputElement`)
+  rather than its inner `<input>`, causing `TypeError: Illegal invocation`.
+- Startup popup handling missed IRCTC's `"English"` language button, `p-confirmdialog` footer
+  buttons, `"later"` prompt, `.close-btn` / `#dod-close`, and AskDisha floating overlap (`#askDishaSdk`).
+- Needed complete alignment with `/sdcard/base.apk` (`decoded_login.js` & `decoded_irctc_new.js`) for
+  `/nget/*` and `/eticket/*` station autocomplete, date picker day clicking, PrimeNG `travelClass`/quota
+  `.ui-dropdown-items li` / `[role="option"]`, train card selection, passenger rows, and payment gates.
+
+Fixes Implemented in `AutoFillScript.kt`:
+- Added `resolveTextInput()`, strict `tagName === 'INPUT' | 'TEXTAREA' | 'SELECT'` checks, and
+  guarded `nativeSetInputValue()` so `HTMLInputElement.prototype` setters are never called on
+  non-input wrapper elements.
+- Added `unfixBlockingAds()` (`#askDishaSdk` static positioning + overlap scrolling) and expanded
+  `dismissWelcomeModal()` / `dismissOverlays()` to click `"English"`, `OK`/`YES`, `p-confirmdialog`,
+  `"later"`, `.close-btn`, `#dod-close`, `.bc-overlay`, and `p-toastitem a`.
+- Updated `selectStation()`, `selectJourneyDate()` (types `dd/MM/yyyy` + opens `p-calendar` and clicks
+  matching day cell), sequential `selectPrimeDropdown()` (`p-dropdown[formControlName="travelClass"]`,
+  `#journeyClass`, `#journeyQuota`, `.ui-dropdown-items li`, `p-dropdownitem li`, `[role="option"]`),
+  `selectTrainAndBook()`, and `fillPassengers()` while preserving manual stops before CAPTCHA/OTP/UPI/payment.
+
+4. VERIFICATION RESULTS
+-----------------------
+- Node JS checks (`node --check` + mock IRCTC DOM execution with strict `HTMLInputElement.prototype.value`
+  brand checks): 0 syntax errors, `"English"` dismissed, `NDLS`, `LNL`, `15/12/2026` filled, 0 `Illegal invocation`.
+- `./gradlew testDebugUnitTest --no-daemon --console=plain`:
+  * `AutoFillFixesTest`: 3 passed, 0 failed, 0 skipped
+  * `LiveTrainSearchTest`: 4 passed, 0 failed, 0 skipped
+  * `SavedFormPersistenceTest`: 2 passed, 0 failed, 0 skipped
+  * `StationSearchAndCursorTest`: 3 passed, 0 failed, 0 skipped (including `tna` -> `THANE - TNA` #1 on real `stations.json`)
+  * Total: 12 passed, 0 failures, 0 skipped.
+- `./gradlew assembleDebug --no-daemon --console=plain`: `BUILD SUCCESSFUL` (43 tasks).
+- `apksigner.jar verify --verbose --print-certs /sdcard/Download/QuickBooking_new.apk`: `Verifies`
+  (APK Signature Scheme v2: true; signer SHA-256 `26d98d5ecab68d77c7b81393130f8d6e4c61cb24887da8b93e6bfb36515397d7`;
+  11M APK packaged cleanly at `/sdcard/Download/QuickBooking_new.apk`).

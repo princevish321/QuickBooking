@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quick Booking</string>
+    <string name="payment_assist_label">QuickBooking UPI Assist</string>
+    <string name="payment_assist_desc">Optional, opt-in: when you enable it in QuickBooking, this service enters your saved UPI PIN in PhonePe, GPay or Paytm PIN screens and taps OK/Submit for you. It does nothing while disabled and can be revoked anytime in Android Settings.</string>
+</resources>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBooking — 120 Hz Multi-Slot IRCTC Automation</title>
+<style>
+  :root{
+    --bg:#070b1a; --panel:rgba(255,255,255,.08); --panel-brd:rgba(255,255,255,.18);
+    --txt:#eef6ff; --mut:#9fb6d8; --acc:#22d3ee; --acc2:#34d399; --pill:rgba(34,211,238,.16);
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  html[data-theme="day"]{
+    --bg:#eef3fb; --panel:rgba(255,255,255,.72); --panel-brd:rgba(15,40,80,.14);
+    --txt:#0b1e3a; --mut:#46608a; --acc:#0891b2; --acc2:#059669; --pill:rgba(8,145,178,.12);
+    --shadow:0 18px 50px rgba(15,40,80,.18);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:
+    radial-gradient(1100px 600px at 15% -10%, rgba(34,211,238,.22), transparent 60%),
+    radial-gradient(900px 520px at 90% 0%, rgba(52,211,153,.18), transparent 55%), var(--bg);
+    color:var(--txt); transition:background .35s,color .35s}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .logo{width:min(640px,100%);height:auto;border-radius:28px;box-shadow:var(--shadow)}
+  .toggle{border:1px solid var(--panel-brd);background:var(--panel);color:var(--txt);
+    padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;backdrop-filter:blur(14px)}
+  h1{font-size:44px;margin:14px 0 6px;letter-spacing:-.5px}
+  h1 span{color:var(--acc)}
+  .tag{color:var(--mut);font-size:18px;max-width:760px;line-height:1.5}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+  .badge{background:var(--panel);border:1px solid var(--panel-brd);border-radius:999px;
+    padding:6px 14px;font-size:13px;backdrop-filter:blur(12px)}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+  .fpill{background:var(--pill);border:1px solid var(--acc);color:var(--txt);
+    border-radius:999px;padding:7px 16px;font-size:14px}
+  .card{background:var(--panel);border:1px solid var(--panel-brd);border-radius:26px;
+    padding:22px;box-shadow:var(--shadow);backdrop-filter:blur(16px);margin-top:22px}
+  h2{margin:4px 0 12px;font-size:24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .shot{margin:0}
+  .shot img{width:100%;border-radius:18px;border:1px solid var(--panel-brd);display:block;background:#0b1026}
+  .shot figcaption{color:var(--mut);font-size:13px;margin-top:8px;text-align:center}
+  ul{line-height:1.75;color:var(--mut)}
+  ul b{color:var(--txt)}
+  pre{background:rgba(0,0,0,.35);color:#b8f3ff;border:1px solid var(--panel-brd);border-radius:16px;
+    padding:16px 18px;overflow:auto;font-size:14px;line-height:1.6}
+  html[data-theme="day"] pre{background:#0b1e3a;color:#b8f3ff}
+  .foot{color:var(--mut);font-size:13px;margin-top:20px;line-height:1.6}
+  a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="assets/logo.svg" alt="QuickBooking">
+    <button class="toggle" id="themeBtn" type="button">☀ Day mode</button>
+  </header>
+
+  <h1>Quick<span>Booking</span></h1>
+  <p class="tag"><strong>High-Speed 120 Hz Multi-Slot IRCTC Automation &amp; Desktop-Mode QR
+  Checkout Engine with Super Liquid Glass UI.</strong> Save a tatkal form once — QuickBooking
+  logs in, searches, fills passengers, opens the PhonePe QR inside the app, and reports your
+  PNR/CNF result. Run up to 4 slots in parallel.</p>
+
+  <div class="badges">
+    <span class="badge">Android</span><span class="badge">Kotlin</span>
+    <span class="badge">Jetpack Compose</span><span class="badge">120 Hz Multi-Process</span>
+    <span class="badge">Material 3 / Liquid Glass</span><span class="badge">MIT License</span>
+  </div>
+  <div class="pills">
+    <span class="fpill">4-Grid (2×2)</span><span class="fpill">Auto Split</span>
+    <span class="fpill">6/6 Scan QR to Pay</span><span class="fpill">BHIM/UPI → PhonePe</span>
+    <span class="fpill">Backup Train</span><span class="fpill">PNR / CNF Watcher</span>
+  </div>
+
+  <section class="card">
+    <h2>📸 Live UI Showcase</h2>
+    <div class="grid">
+      <figure class="shot"><img src="screenshots/dashboard-night.png" alt="Dashboard Night"><figcaption>Super Liquid Glass Dashboard — Night</figcaption></figure>
+      <figure class="shot"><img src="screenshots/dashboard-day.png" alt="Dashboard Day"><figcaption>Super Liquid Glass Dashboard — Day</figcaption></figure>
+      <figure class="shot"><img src="screenshots/grid-4x2.png" alt="4-Grid multi-slot"><figcaption>120 Hz 4-Grid Multi-Slot Execution</figcaption></figure>
+      <figure class="shot"><img src="screenshots/qr-checkout.png" alt="QR checkout"><figcaption>Desktop-Mode Pinned QR Checkout</figcaption></figure>
+      <figure class="shot"><img src="screenshots/form-editor.png" alt="Form editor"><figcaption>4-Stage Form Editor</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>✨ Highlights</h2>
+    <ul>
+      <li><b>Multi-process slots (:slot1–:slot4)</b> — isolated WebView sessions, SurfaceControlViewHost 120 Hz rendering, live latency HUD.</li>
+      <li><b>6-stage pipeline</b> — login → journey search → train/class availability → passenger fill → review → BHIM/UPI → PhonePe QR checkout.</li>
+      <li><b>Scannable QR framing</b> — full white quiet zone, ≤72% fit, native crisp zoom, one-shot center lock (zero jitter).</li>
+      <li><b>Post-payment watcher</b> — PNR + CNF/RAC/WL extraction, BOOKED banner with Copy PNR, or NOT CONFIRMED + Retry Payment.</li>
+      <li><b>Safe by design</b> — encrypted local credential storage, no secrets in repo, bounded retries only.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>🚀 Quick Start</h2>
+<pre># Build &amp; test
+./gradlew testDebugUnitTest --offline
+./gradlew assembleRelease --offline
+# APK: app/build/outputs/apk/release/app-release.apk
+
+# 1. Create a form (Login -> Journey -> Passengers -> Payment)
+# 2. Enable 1-Tap QR Pay (BHIM/UPI/USSD + Pay using QR + PhonePe UPI)
+# 3. Book Now — or Launch Multi-Slot for up to 4 parallel slots
+# 4. At 6/6, scan the in-app QR with any UPI app</pre>
+  </section>
+
+  <p class="foot">Independent personal-automation project for educational purposes. Not affiliated
+  with IRCTC, Indian Railways, PhonePe, Paytm, or NPCI. Use responsibly and at your own risk.
+  · <a href="https://github.com/codewithsuraj33-sketch/QuickBooking">GitHub repository</a></p>
+</div>
+
+<script>
+  var btn = document.getElementById('themeBtn');
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    btn.textContent = (t === 'day') ? '\u{1F319} Night mode' : '\u2600 Day mode';
+    try { localStorage.setItem('qb-theme', t); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('qb-theme'); } catch (e) {}
+  if (saved === 'day' || saved === 'night') applyTheme(saved);
+  btn.addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'day' ? 'night' : 'day');
+  });
+</script>
+</body>
+</html>
